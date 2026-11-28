@@ -33,7 +33,7 @@
     "_说明": "只读工具一律免费。生产工具订阅价按成本倒推（人工占比高 ⇒ 报价随人工工时变）。",
     "currency": "USD",
     "read_tools_price": 0.0,
-    "production_v1_price_usd": 4.9,
+    "production_v1_price_derivation": "报价按人工工时倒推（人工是主要成本项）；具体金额属内部口径，不在公开包披露",
     "production_v1_price_derivation": "GPU+废片 + 配音/BGM + 固定摊销 + 人工 0.3h/条 ⇒ 报价按人工工时倒推（人工是主要成本项 ⇒ 报价随人工工时变，不随 GPU 成本变）；具体金额属内部口径，不在公开包披露",
     "stripe_primary": true,
     "x402_secondary": true
