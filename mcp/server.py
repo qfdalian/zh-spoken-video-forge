@@ -1,3 +1,4 @@
+#!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """agent_service · MCP 服务器（stdio / HTTP 双形态）。
 
