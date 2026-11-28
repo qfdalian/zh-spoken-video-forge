@@ -5,3 +5,4 @@ config/paths.local.json
 publish/
 .venv/
 node_modules/
+work/
