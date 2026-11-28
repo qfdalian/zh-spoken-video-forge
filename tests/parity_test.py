@@ -35,7 +35,12 @@ def main():
 
     # 参数来源必须是真源（复制 ⇒ 会漂移：waste_multiplier 曾从 5.0 被回填为 1.25）
     src = cost.effective_params().get("_params_source", "")
-    check("params_source", "cost_params.local.json" in src, src)
+    has_pipeline = cost.parity_with_pipeline().get("compared")
+    if has_pipeline:
+        check("params_source", "cost_params.local.json" in src, "真源优先：" + src)
+    else:
+        check("params_source", ("paths.example.json" in src or "paths.local.json" in src),
+              "公开安装场景用随包配置：" + src)
 
     # 关键业务量：本地口径下单条成本与盈亏平衡播放量
     est = cost.estimate("B_本机AI短剧带货")
