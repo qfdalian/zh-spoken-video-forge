@@ -113,7 +113,7 @@
   },
   "pricing": {
     "read_tools": {"usd": 0.0},
-    "production_v1": {"usd": 4.9, "unit": "per_video"},
+    "production_v1": {"model": "metered_per_video", "derivation": "报价按人工工时倒推；具体金额属内部口径，不在公开面披露"},
     "settlement": ["stripe_subscription", "x402_pay_per_call"]
   },
   "constraints": {
