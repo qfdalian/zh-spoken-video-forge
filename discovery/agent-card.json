@@ -16,7 +16,7 @@
         "properties": {
           "route": {"type": "string", "default": "B_本机AI短剧带货",
                     "enum": ["A_口播数字人", "B_本机AI短剧带货", "C_混合_剧情为主数字人收尾"]},
-          "waste_multiplier": {"type": "number", "description": "废片倍率临时覆盖；现状 5.0，目标态 1.0–1.82"},
+          "waste_multiplier": {"type": "number", "description": "废片倍率临时覆盖；现状 1.25（2026-11-28 实测回填，原 5.0 已作废）"},
           "human_hours_per_video": {"type": "number", "description": "人工工时临时覆盖（默认 2.5h）"}
         }
       },
