@@ -55,7 +55,7 @@
 
 实测参数（本机 GPU，verified）：
 `gpu_seconds_per_video_second=71.93`、`gpu_hourly_cost_cny=1.5495`、
-`waste_multiplier=5.0`、`bgm_gpu_seconds=82.0`。
+`waste_multiplier=1.25`、`bgm_gpu_seconds=82.0`。
 ★ 耗时随长度超线性（帧数 ×2.92 ⇒ exec ×6.12）⇒ **不可按帧数线性外推**。
 
 ### 3.2 plan_spec（推荐入口：出题）
