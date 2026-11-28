@@ -1,0 +1,141 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "zh-spoken-video-forge",
+    "version": "0.1.0",
+    "description": "中文竖屏短视频工厂 · 只读免费版 HTTP 面（与 MCP 同源；本机暂不暴露公网）"
+  },
+  "servers": [
+    {"url": "http://127.0.0.1:8848", "description": "本机自控（默认不开公网）"}
+  ],
+  "paths": {
+    "/v1/capability": {
+      "get": {
+        "summary": "能力清单与读写边界",
+        "responses": {"200": {"description": "agent-card 封装体"}}
+      }
+    },
+    "/v1/estimate_cost": {
+      "post": {
+        "summary": "成本估算（分段成本 + 盈亏平衡播放量）",
+        "requestBody": {
+          "required": false,
+          "content": {"application/json": {"schema": {"$ref": "#/components/schemas/EstimateReq"}}}
+        },
+        "responses": {"200": {"description": "统一返回体", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Envelope"}}}}}
+      }
+    },
+    "/v1/plan_spec": {
+      "post": {
+        "summary": "生成规格（提示词模板 + 硬约束 + 输出 schema）",
+        "requestBody": {
+          "required": true,
+          "content": {"application/json": {"schema": {"$ref": "#/components/schemas/PlanReq"}}}
+        },
+        "responses": {"200": {"description": "统一返回体",
+                  "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Envelope"}}}}}
+      }
+    },
+    "/v1/validate_plan": {
+      "post": {
+        "summary": "台词分镜自检（密度 / 念得完 / 声音事件强度）",
+        "requestBody": {
+          "required": true,
+          "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ValidateReq"}}}
+        },
+        "responses": {"200": {"description": "统一返回体（status=ok 全过 / partial 有违规）",
+                  "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Envelope"}}}}}
+      }
+    },
+    "/v1/plan_shorts": {
+      "post": {
+        "summary": "本机 LLM 直出方案（通道默认未启用 ⇒ status=not_available）",
+        "requestBody": {
+          "required": true,
+          "content": {"application/json": {"schema": {"$ref": "#/components/schemas/PlanReq"}}}
+        },
+        "responses": {
+          "200": {"description": "统一返回体（status=ok|partial 表示自检结果）",
+                  "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Envelope"}}}}
+        }
+      }
+    },
+    "/v1/acceptance_criteria": {
+      "get": {
+        "summary": "全量量化验收判据",
+        "responses": {"200": {"description": "统一返回体"}}
+      }
+    },
+    "/v1/production_capacity": {
+      "get": {
+        "summary": "产能与生产窗口",
+        "responses": {"200": {"description": "统一返回体"}}
+      }
+    },
+    "/v1/produce_vertical_short": {
+      "post": {
+        "summary": "端到端成片（订阅版开放；只读版返回 403 + status=not_enabled）",
+        "responses": {
+          "200": {"description": "统一返回体"},
+          "403": {"description": "只读版未开放", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Envelope"}}}}
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "EstimateReq": {
+        "type": "object",
+        "properties": {
+          "route": {"type": "string", "default": "B_本机AI短剧带货"},
+          "waste_multiplier": {"type": "number"},
+          "human_hours_per_video": {"type": "number"}
+        }
+      },
+      "PlanReq": {
+        "type": "object",
+        "required": ["topic"],
+        "properties": {
+          "topic": {"type": "string"},
+          "duration_sec": {"type": "number", "default": 10.0},
+          "tone": {"type": "string"},
+          "style": {"type": "string"}
+        }
+      },
+      "ValidateReq": {
+        "type": "object",
+        "required": ["lines"],
+        "properties": {
+          "lines": {"type": "array", "items": {"type": "object"}},
+          "shots": {"type": "array", "items": {"type": "object"}},
+          "duration_sec": {"type": "number", "default": 10.0}
+        }
+      },
+      "Envelope": {
+        "type": "object",
+        "required": ["status", "artifacts", "qa", "cost", "next_actions", "agent_card"],
+        "properties": {
+          "status": {"type": "string", "enum": ["ok", "partial", "failed", "not_available", "not_enabled"]},
+          "artifacts": {"type": "array", "items": {"type": "object"}},
+          "qa": {"type": "object"},
+          "cost": {
+            "type": "object",
+            "properties": {
+              "usd": {"type": "number"},
+              "budget_cap": {"type": ["number", "null"]},
+              "billable": {"type": "boolean"}
+            }
+          },
+          "next_actions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {"tool": {"type": "string"}, "why": {"type": "string"}}
+            }
+          },
+          "agent_card": {"type": "object"}
+        }
+      }
+    }
+  }
+}

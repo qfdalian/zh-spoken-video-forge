@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+config/paths.local.json
+.publish/
+publish/
+.venv/
+node_modules/

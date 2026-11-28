@@ -1,0 +1,39 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.qfdalian/zh-spoken-video-forge",
+  "description": "Chinese vertical short-video toolchain for agents: cost estimate, plan spec, acceptance validation.",
+  "version": "0.1.0",
+  "title": "zh-spoken-video-forge",
+  "websiteUrl": "https://github.com/qfdalian/zh-spoken-video-forge",
+  "repository": {
+    "url": "https://github.com/qfdalian/zh-spoken-video-forge",
+    "source": "github",
+    "id": "io.github.qfdalian/zh-spoken-video-forge"
+  },
+  "packages": [
+    {
+      "registryType": "npm",
+      "identifier": "zh-spoken-video-forge",
+      "version": "0.1.0",
+      "transport": {
+        "type": "stdio"
+      },
+      "environmentVariables": [
+        {
+          "name": "PYTHONUTF8",
+          "description": "Set to 1 so Python reads UTF-8 configs on Windows",
+          "isRequired": false
+        }
+      ]
+    }
+  ],
+  "_meta": {
+    "io.modelcontextprotocol.registry/official": {
+      "status": "active",
+      "publishedAt": "2026-11-28T00:00:00Z",
+      "transport": {
+        "type": "stdio"
+      }
+    }
+  }
+}

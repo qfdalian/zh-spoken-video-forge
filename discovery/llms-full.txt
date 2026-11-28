@@ -1,0 +1,131 @@
+# zh-spoken-video-forge · 完整规格（agent 全文可读）
+
+版本 0.1.0 · 只读免费版 · 本机自控部署（默认不暴露公网）
+
+## 0. 一句话
+
+给 AI agent 用的中文竖屏短视频能力包：先把**成本、台词分镜、验收判据、产能**算清楚，
+再决定要不要花钱出片。当前版本**只读、免费、无 GPU 占用**。
+
+## 1. 能力边界
+
+| 状态 | 工具 | 说明 |
+|---|---|---|
+| ✅ 免费只读 | `plan_spec` / `validate_plan` / `estimate_cost` / `acceptance_criteria` / `production_capacity` / `capability_card` | 无账号、无 API Key、无计费、无 GPU 占用 |
+| ⚠️ 通道默认关 | `plan_shorts` | 本机 LLM 通道未启用 ⇒ 返回 `status=not_available` 并指引改用 plan_spec + validate_plan |
+| 🔒 订阅版 | `render_vertical` / `produce_vertical_short` | 当前调用返回 `status=not_enabled`（诚实返回，不静默失败） |
+
+**★ 为什么服务不代写台词**：MCP 工具内部再调一次 LLM 是坏设计 ——
+① 双份 LLM 成本与 token 膨胀；② 本机 `config.yaml` 里的 apiKey 是**占位符**（sk-xxx），
+真实凭证由 MCode 运行时注入，独立子进程调 LLM 必然 401（"token is required"）。
+⇒ 改为「服务出题 + 调用方 agent 写 + 服务判卷」：免费、零凭据、闭环判据仍在本服务手里。
+
+## 2. 统一返回体（所有工具一致）
+
+```json
+{
+  "status": "ok | partial | failed | not_available | not_enabled",
+  "artifacts": [{"kind": "...", "...": "..."}],
+  "qa": {},
+  "cost": {"usd": 0.0, "budget_cap": null, "billable": false},
+  "next_actions": [{"tool": "tool_name", "why": "为什么做下一步"}],
+  "agent_card": {"name": "zh-spoken-video-forge", "version": "0.1.0", "mode": "read_only_free"}
+}
+```
+
+- `status=partial` = 自检未过（内容已产出，但没达标），按 `next_actions` 修。
+- `status=not_enabled` = 本版未开放该能力。
+- `cost.budget_cap` = 调用方给的预算上限（订阅版必填，防止 agent 烧穿）。
+
+## 3. 工具细则
+
+### 3.1 estimate_cost
+
+输入：`route`（`A_口播数字人` / `B_本机AI短剧带货` / `C_混合_剧情为主数字人收尾`，
+默认 B）、`waste_multiplier?`、`human_hours_per_video?`。
+
+输出要点：`artifacts[0].estimate` 含
+`segments[]`（每段 kind/seconds/base_cost/waste_multiplier/cost/note）、
+`gen_cost_before_waste`、`gen_cost_after_waste`、`human_cost`、
+`total_cost_per_video`、`breakeven_gmv`、`breakeven_views`、`data_complete`、
+`pending_measured`。
+
+口径：**主口径 = 盈亏平衡播放量**（"这条要多少播放才不亏"），禁用 ROI 倍数；
+成本按可拆段建模，废片倍率独立成参；未实测项 `cost=null` 且 `pending_measured` 非空。
+
+实测参数（本机 GPU，verified）：
+`gpu_seconds_per_video_second=71.93`、`gpu_hourly_cost_cny=1.5495`、
+`waste_multiplier=5.0`、`bgm_gpu_seconds=82.0`。
+★ 耗时随长度超线性（帧数 ×2.92 ⇒ exec ×6.12）⇒ **不可按帧数线性外推**。
+
+### 3.2 plan_spec（推荐入口：出题）
+
+输入：`topic`（必填）、`duration_sec`（默认 10）、`tone`、`style`。
+
+输出：`artifacts[0].spec{prompt_template, output_schema, hard_constraints[], next_step}`。
+调用方 agent 据此**自己写**台词与分镜（它就是 LLM），写完交 3.3 判卷。
+
+### 3.3 validate_plan（判卷：只判不写）
+
+输入：`lines[{text, window_start, window_end}]`、`shots[{index, soundscape, visual_prompt}]?`、`duration_sec?`。
+
+输出：`qa.density.rows[]`（逐句朗读字数/密度/atempo 估算）、
+`qa.density.violations[]`、`qa.event_sound.violations[]`；`status=ok` 全过、`partial` 有违规。
+
+自检（跑前定死，不许事后放宽）：
+- 密度 4.0–6.0 字/秒；atempo 估算 0.85–1.30；单句念不完即废片。
+- `overall_soundscape` 必须含具体动作事件（`breaks/crunch/snap/tear/pop/rustle/squeak/clink/splash/pour/chomp`）。
+  只写名词会被判不合格 —— 实测：事件强度不足 ⇒ 语音频段仅 2.27%–6.99%。
+
+### 3.4 plan_shorts（旁路：本机 LLM 直出）
+
+输入同 3.2。**通道默认未启用** ⇒ 返回 `status=not_available`，并指引改用 3.2 + 3.3；
+启用后模型通道固定、失败**不静默降级**。
+
+### 3.3 acceptance_criteria
+
+返回 14 条判据（group / key / threshold / rule / credibility / source / note），覆盖：
+音轨电平、语音频段、peak、事件声填法、口型 v4 相关性（含硬伤基线 0.41 与横对照纪律）、
+竖版规格、帧数规则、GPU 秒口径、成片规格、合规标注。
+
+### 3.4 production_capacity
+
+生产窗口 **每日 00:00–10:00**（本机夜间批跑）；日上限 **6 条**
+（推导：10h=36000s ÷ (1084.89s × 废片 5) ≈ 6.6 ⇒ 保守取 6；服务内每次调用都会做推导自洽校验）。
+`queue.depth` 在只读版是占位值 0。
+
+### 3.5 capability_card
+
+能力清单、定价结构（只读 $0；生产版约 $4.9/条）、结算方式（Stripe 订阅为主 + x402 按次增量）、
+读写边界、固定音色。
+
+## 4. 验收阈值总表（判据是量化阈值）
+
+| 组 | 判据 | 阈值 | 可信度 |
+|---|---|---|---|
+| 音轨 | 电平 | raw mean ≥ −30 dB | verified |
+| 音轨 | 语音频段 | 300–3400Hz 占比 ≥ 10% | verified |
+| 音轨 | 真峰 | ≤ −1 dBTP | verified |
+| 口型 | v4 包络相关性 | 硬伤基线 0.41（合格建议 ≥ 0.82），**只横对照同输入** | verified |
+| 视频 | 竖版规格 | 768×1344 @ 24fps | verified |
+| 视频 | 帧数规则 | `n % 17 == 5`；15s 档 362 帧 = 15.083333s | verified |
+| 视频 | GPU 秒 | 71.93 GPU-s/成片秒（区间 70.38–71.93） | verified |
+| 交付 | 成片 | 10.000s / 768×1360 / h264+aac / 非静音 / 首帧锚定 | verified |
+| 合规 | 标注 | AI 生成 / 虚构演绎 / 营销信息 三类标签 + 片头 5 秒角标 | verified |
+
+## 5. 接入方式
+
+MCP（stdio）：
+```json
+{"mcpServers": {"zh-spoken-video-forge": {
+  "command": "py", "args": ["-3", "C:\\path\\to\\agent_service\\mcp\\server.py"],
+  "env": {"PYTHONUTF8": "1"}}}}
+```
+技能说明见 `SKILL.md`（20+ agent 通用：Claude Code / Cursor / Codex CLI / Gemini CLI / Copilot / MCode）。
+
+## 6. 不做与不做承诺
+
+- 不承诺成片质量（本版不出片）。
+- 不在生成的画面里加合规角标/字幕（角标在剪辑软件叠）。
+- 不静默换音色/换模型/换供应商。
+- 不把 assumed 参数当 verified 用；空格子就是空着。

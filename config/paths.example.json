@@ -1,0 +1,42 @@
+{
+  "_说明": "公开版配置（示例参数）。★ 请按自己的产线回填实测值：gpu_seconds_per_video_second / gpu_hourly_cost_cny / waste_multiplier / bgm_gpu_seconds。",
+  "paths": {},
+  "llm": {
+    "_说明": "本机 LLM 直出通道默认关闭；主路径是 plan_spec + validate_plan（不需要任何密钥）。",
+    "enabled": false,
+    "api_key_env": "MINIMAX_API_KEY",
+    "model": "minimax/MiniMax-M3.1-Flash",
+    "max_tokens": 3000,
+    "temperature": 0.3,
+    "timeout_s": 300
+  },
+  "cost_params": {
+    "_说明": "示例值（来自作者产线实测）——使用者应回填自己的口径。",
+    "gpu_seconds_per_video_second": 71.93,
+    "gpu_hourly_cost_cny": 1.5495,
+    "bgm_gpu_seconds": 82.0,
+    "waste_multiplier": 5.0,
+    "human_hours_per_video": 0.3
+  },
+  "capacity": {
+    "_说明": "示例产能配置；本项目为每晚 00:00–10:00 批跑。",
+    "night_window": {
+      "start_hour": 0,
+      "end_hour": 10,
+      "hours": 10
+    },
+    "exec_seconds_per_attempt_15s": 1084.89,
+    "waste_multiplier": 5.0,
+    "daily_video_cap": 6,
+    "daily_video_cap_derivation": "10h=36000s ÷ (1084.89s×废片5) ≈ 6.6 ⇒ 保守取 6 条/夜"
+  },
+  "pricing": {
+    "_说明": "只读工具一律免费。生产工具订阅价按成本倒推（人工占比高 ⇒ 报价随人工工时变）。",
+    "currency": "USD",
+    "read_tools_price": 0.0,
+    "production_v1_price_usd": 4.9,
+    "production_v1_price_derivation": "GPU + 配音/BGM + 人工 0.3h/条 + 固定摊销 ⇒ ≈¥22/条",
+    "stripe_primary": true,
+    "x402_secondary": true
+  }
+}

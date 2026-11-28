@@ -1,0 +1,125 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "name": "zh-spoken-video-forge",
+  "version": "0.1.0",
+  "description": "中文竖屏短视频工厂（只读免费版）：成本估算、台词分镜策划、量化验收判据、产能查询。MCP stdio + 未来 streamable-http。",
+  "mode": "read_only_free",
+  "license": "proprietary-free-preview",
+  "homepage": "https://example.invalid/zh-spoken-video-forge",
+  "categories": ["content", "video", "media", "chinese", "short-video"],
+  "capabilities": [
+    {
+      "name": "estimate_cost",
+      "description": "分段成本 + 盈亏平衡播放量（本机 GPU 口径，实测参数）",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "route": {"type": "string", "default": "B_本机AI短剧带货",
+                    "enum": ["A_口播数字人", "B_本机AI短剧带货", "C_混合_剧情为主数字人收尾"]},
+          "waste_multiplier": {"type": "number", "description": "废片倍率临时覆盖；现状 5.0，目标态 1.0–1.82"},
+          "human_hours_per_video": {"type": "number", "description": "人工工时临时覆盖（默认 2.5h）"}
+        }
+      },
+      "price": {"usd": 0.0, "billable": false}
+    },
+    {
+      "name": "plan_spec",
+      "description": "★ 推荐入口：返回生成规格（提示词模板 + 硬约束 + 输出 schema），由调用方 agent 自己写台词与分镜",
+      "inputSchema": {
+        "type": "object",
+        "required": ["topic"],
+        "properties": {
+          "topic": {"type": "string", "examples": ["宿舍里囤的零食，先说结论"]},
+          "duration_sec": {"type": "number", "default": 10.0},
+          "tone": {"type": "string", "default": "口语、像跟朋友吐槽，带钩子"},
+          "style": {"type": "string", "default": "3D 仿真人 / 皮克斯风（角色固定形象，正对镜头）"}
+        }
+      },
+      "price": {"usd": 0.0, "billable": false}
+    },
+    {
+      "name": "validate_plan",
+      "description": "★ 裁判工具：对写好的台词与分镜跑密度 / 念得完 / 声音事件强度自检",
+      "inputSchema": {
+        "type": "object",
+        "required": ["lines"],
+        "properties": {
+          "lines": {"type": "array", "items": {"type": "object",
+            "properties": {"text": {"type": "string"},
+                           "window_start": {"type": "number"},
+                           "window_end": {"type": "number"}}}},
+          "shots": {"type": "array", "items": {"type": "object"}},
+          "duration_sec": {"type": "number", "default": 10.0}
+        }
+      },
+      "price": {"usd": 0.0, "billable": false}
+    },
+    {
+      "name": "plan_shorts",
+      "description": "本机 LLM 直出方案（通道默认未启用 ⇒ status=not_available）",
+      "inputSchema": {
+        "type": "object",
+        "required": ["topic"],
+        "properties": {
+          "topic": {"type": "string", "description": "视频主题", "examples": ["宿舍里囤的零食，先说结论"]},
+          "duration_sec": {"type": "number", "default": 10.0},
+          "tone": {"type": "string", "default": "口语、像跟朋友吐槽，带钩子"},
+          "style": {"type": "string", "default": "3D 仿真人 / 皮克斯风（角色固定形象，正对镜头）"}
+        }
+      },
+      "price": {"usd": 0.0, "billable": false, "status": "channel_disabled_by_default"}
+    },
+    {
+      "name": "acceptance_criteria",
+      "description": "全量量化验收判据（音轨/口型/视频规格/时长/合规），带阈值、来源与可信度",
+      "inputSchema": {"type": "object", "properties": {}},
+      "price": {"usd": 0.0, "billable": false}
+    },
+    {
+      "name": "production_capacity",
+      "description": "产能、生产窗口（每日 00:00–10:00）、每日成片上限与推导校验",
+      "inputSchema": {"type": "object", "properties": {}},
+      "price": {"usd": 0.0, "billable": false}
+    },
+    {
+      "name": "capability_card",
+      "description": "能力清单、定价结构、读写边界",
+      "inputSchema": {"type": "object", "properties": {}},
+      "price": {"usd": 0.0, "billable": false}
+    },
+    {
+      "name": "render_vertical",
+      "description": "【本版未开放】渲染竖版成片；返回 status=not_enabled",
+      "inputSchema": {"type": "object", "properties": {}},
+      "price": {"usd": null, "billable": false, "status": "not_enabled"}
+    },
+    {
+      "name": "produce_vertical_short",
+      "description": "【本版未开放】端到端成片；返回 status=not_enabled",
+      "inputSchema": {"type": "object", "properties": {}},
+      "price": {"usd": null, "billable": false, "status": "not_enabled"}
+    }
+  ],
+  "transports": {
+    "mcp_stdio": {
+      "command": "py",
+      "args": ["-3", "mcp/server.py"],
+      "env": {"PYTHONUTF8": "1"}
+    },
+    "mcp_http": {
+      "status": "not_public_yet",
+      "note": "本机默认不开公网；对外暴露需老板另行拍板（鉴权/限流/排队）"
+    }
+  },
+  "pricing": {
+    "read_tools": {"usd": 0.0},
+    "production_v1": {"usd": 4.9, "unit": "per_video"},
+    "settlement": ["stripe_subscription", "x402_pay_per_call"]
+  },
+  "constraints": {
+    "production_window": "每日 00:00–10:00",
+    "daily_video_cap": 6,
+    "voice": "Chinese (Mandarin)_Mature_Woman",
+    "no_silent_downgrade": true
+  }
+}

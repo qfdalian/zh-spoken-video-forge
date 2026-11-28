@@ -1,0 +1,35 @@
+{
+  "name": "zh-spoken-video-forge",
+  "version": "0.1.0",
+  "description": "Chinese vertical short-video toolchain for AI agents: cost estimate, script/storyboard spec, and acceptance-criteria validation.",
+  "mcpName": "io.github.qfdalian/zh-spoken-video-forge",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/qfdalian/zh-spoken-video-forge.git"
+  },
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "agent",
+    "short-video",
+    "chinese",
+    "tts",
+    "vertical-video"
+  ],
+  "bin": {
+    "zh-spoken-video-forge": "mcp/server.py"
+  },
+  "files": [
+    "agent_service",
+    "mcp",
+    "discovery",
+    "SKILL.md",
+    "README.md",
+    "LICENSE",
+    "config"
+  ],
+  "engines": {
+    "node": ">=20"
+  }
+}
