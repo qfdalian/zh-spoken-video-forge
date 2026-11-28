@@ -18,17 +18,23 @@
     "vertical-video"
   ],
   "bin": {
-    "zh-spoken-video-forge": "mcp/server.py"
+    "zh-spoken-video-forge": "bin/zh-spoken-video-forge.js"
   },
   "files": [
     "agent_service",
     "mcp",
+    "bin",
     "discovery",
+    "docs",
     "SKILL.md",
+    "PUBLISH.md",
     "README.md",
     "LICENSE",
     "config"
   ],
+  "dependencies": {
+    "mcp": ">=1.2.0"
+  },
   "engines": {
     "node": ">=20"
   }
