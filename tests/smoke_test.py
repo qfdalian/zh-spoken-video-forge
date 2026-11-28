@@ -38,8 +38,9 @@ def main():
     r = service.production_capacity()
     snap = r["artifacts"][0]["snapshot"]
     check("production_capacity", r["status"] == "ok" and
-          snap["policy"]["derivation_check"]["matches_config"],
-          "日产能 %d 条（推导一致）" % snap["policy"]["daily_video_cap"])
+          snap["policy"]["derivation_check"]["policy_cap_le_ceiling"],
+          "策略上限 %d 条 · GPU 物理上限 %d 条" % (snap["policy"]["daily_video_cap"],
+                                            snap["policy"]["gpu_only_ceiling"]))
 
     # 4. 成本估算（读迁移包实测参数）
     r = service.estimate_cost()

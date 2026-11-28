@@ -6,7 +6,7 @@
 """
 import datetime
 
-from . import config
+from . import config, cost
 
 
 def _cap_from_window(hours, exec_seconds, waste):
@@ -18,21 +18,27 @@ def capacity_snapshot(now=None):
     now = now or datetime.datetime.now()
     win = config.cfg("capacity", "night_window")
     exec_s = config.cfg("capacity", "exec_seconds_per_attempt_15s")
-    waste = config.cfg("capacity", "waste_multiplier")
-    cap_cfg = config.cfg("capacity", "daily_video_cap")
-    derived = _cap_from_window(win["hours"], exec_s, waste)
+    policy_cap = config.cfg("capacity", "daily_video_cap")
+    # ★ 废片倍率取**成本模型真源**的当前值（会被实测回填），不在这里复制一份
+    live_waste = cost.effective_params().get("waste_multiplier")
+    derived = _cap_from_window(win["hours"], exec_s, live_waste)
     in_window = win["start_hour"] <= now.hour < win["end_hour"]
     return {
         "policy": {
             "production_window": "每日 %02d:00–%02d:00（本地时间）" % (win["start_hour"], win["end_hour"]),
-            "daily_video_cap": cap_cfg,
+            "daily_video_cap": policy_cap,
+            "daily_video_cap_nature": "策略上限（人工审片/交付节奏），不是 GPU 物理上限",
+            "gpu_only_ceiling": derived,
+            "gpu_only_ceiling_formula": "%ds ÷ (%ss × 废片 %s) = %d 条" % (
+                win["hours"] * 3600, exec_s, live_waste, derived),
             "daily_video_cap_derivation": config.cfg("capacity", "daily_video_cap_derivation"),
             "derivation_check": {
                 "window_hours": win["hours"],
                 "exec_seconds_per_attempt_15s": exec_s,
-                "waste_multiplier": waste,
-                "derived_cap_floor": derived,
-                "matches_config": derived == cap_cfg,
+                "waste_multiplier": live_waste,
+                "waste_source": "成本模型真源（config/cost_params.local.json）",
+                "gpu_only_ceiling": derived,
+                "policy_cap_le_ceiling": policy_cap <= derived,
             },
             "source": "config/paths.local.json · capacity（老板 2026-11-28 拍板 + 实测 exec 回填）",
         },
@@ -45,7 +51,8 @@ def capacity_snapshot(now=None):
         },
         "unit_economics": {
             "gpu_seconds_per_attempt_15s": exec_s,
-            "gpu_seconds_per_video_second": 71.93,
+            "gpu_seconds_per_video_second": cost.effective_params().get(
+                "gpu_seconds_per_video_second"),
             "credibility": "verified（H3 I2V 768×1344 / 362 帧实测）",
         },
     }

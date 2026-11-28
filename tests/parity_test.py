@@ -33,6 +33,10 @@ def main():
     if par.get("diff"):
         print("   diff: %s" % par["diff"])
 
+    # 参数来源必须是真源（复制 ⇒ 会漂移：waste_multiplier 曾从 5.0 被回填为 1.25）
+    src = cost.effective_params().get("_params_source", "")
+    check("params_source", "cost_params.local.json" in src, src)
+
     # 关键业务量：本地口径下单条成本与盈亏平衡播放量
     est = cost.estimate("B_本机AI短剧带货")
     check("cost_estimate", est["data_complete"],

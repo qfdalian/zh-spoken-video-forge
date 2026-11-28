@@ -60,8 +60,27 @@ ROUTES = {
 
 
 def effective_params():
+    """参数来源优先级：① 本地迁移包的 cost_params.local.json（**唯一真源，不复制**）
+    → ② 本包 config/paths.local.json 的 cost_params（公开安装场景）→ ③ 内置默认值。
+
+    ★ 为什么"不复制"：迁移包的实测值会被回填（例如 2026-11-28 waste_multiplier
+      从 5.0 复测为 1.25），复制一份必然漂移 ⇒ 本包一律直读真源。
+    """
     p = dict(DEFAULT_PARAMS)
+    root = config.cfg("paths", "pipeline_root")
+    if root:
+        src = os.path.join(root, "config", "cost_params.local.json")
+        if os.path.isfile(src):
+            try:
+                import json
+                with open(src, "r", encoding="utf-8") as f:
+                    p.update(json.load(f).get("params", {}) or {})
+                p["_params_source"] = src
+                return p
+            except Exception:
+                pass
     p.update(config.cfg("cost_params", default={}) or {})
+    p["_params_source"] = config.CONFIG_PATH
     return p
 
 
@@ -167,7 +186,8 @@ def estimate(route_key="B_本机AI短剧带货", overrides=None):
         "human_hours_per_video", "hourly_cost_cny", "videos_per_month")}
     result["credibility_note"] = (
         "segments[].note 标注各段来源；未实测项显示 cost=null 且 pending_measured 非空")
-    result["params_source"] = "config/paths.local.json（本地实测覆盖）或内置默认值"
+    result["params_source"] = params.get("_params_source",
+                                          "config/paths.local.json（本地实测覆盖）或内置默认值")
     return result
 
 
