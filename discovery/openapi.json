@@ -60,6 +60,19 @@
         }
       }
     },
+    "/v1/compliance_precheck": {
+      "post": {
+        "summary": "内容合规预检（能不能发）：声明项 + 文案风险扫描，12 条规则",
+        "requestBody": {
+          "required": true,
+          "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ComplianceReq"}}}
+        },
+        "responses": {
+          "200": {"description": "统一返回体（status=ok 全过 / partial 有违规）",
+                  "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Envelope"}}}}
+        }
+      }
+    },
     "/v1/acceptance_criteria": {
       "get": {
         "summary": "全量量化验收判据",
@@ -109,6 +122,26 @@
           "lines": {"type": "array", "items": {"type": "object"}},
           "shots": {"type": "array", "items": {"type": "object"}},
           "duration_sec": {"type": "number", "default": 10.0}
+        }
+      },
+      "ComplianceReq": {
+        "type": "object",
+        "required": ["script"],
+        "properties": {
+          "script": {"type": "string", "description": "台词正文"},
+          "declarations": {
+            "type": "object",
+            "description": "发布侧已做的声明；缺项即视为未做",
+            "properties": {
+              "ai_label": {"type": "boolean"},
+              "fictional_label": {"type": "boolean"},
+              "marketing_label": {"type": "boolean"},
+              "corner_overlay_sec": {"type": "number"},
+              "authorization": {"type": ["boolean", "string"]}
+            }
+          },
+          "channel": {"type": "string"},
+          "category": {"type": "string"}
         }
       },
       "Envelope": {

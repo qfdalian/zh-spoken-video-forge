@@ -42,13 +42,21 @@ def main():
         check("params_source", ("paths.example.json" in src or "paths.local.json" in src),
               "公开安装场景用随包配置：" + src)
 
-    # 关键业务量：本地口径下单条成本与盈亏平衡播放量
+    # [发布版] 财务结论已脱敏为 None ⇒ 内部口径断言跳过，
+    # 改为**验证脱敏确实生效**（公开安装场景不提供定价依据）。
     est = cost.estimate("B_本机AI短剧带货")
-    check("cost_estimate", est["data_complete"],
-          "单条 ¥%.2f · 盈亏平衡 %s 播放" % (est["total_cost_per_video"], est["breakeven_views"]))
-    check("human_dominates", est["human_cost"] > est["gen_cost_after_waste"],
-          "人工 ¥%.0f vs GPU+废片 ¥%.2f（报价必须按人工口径）"
-          % (est["human_cost"], est["gen_cost_after_waste"]))
+    if est.get("human_cost") is None:
+        check("financials_redacted",
+              est.get("total_cost_per_video") is None
+              and est.get("breakeven_views") is None
+              and cost.price_floor_cny().get("available") is False,
+              "财务结论与报价下限已脱敏（公开版不提供定价依据）")
+    else:
+        check("cost_estimate", est["data_complete"],
+              "单条 ¥%.2f · 盈亏平衡 %s 播放" % (est["total_cost_per_video"], est["breakeven_views"]))
+        check("human_dominates", est["human_cost"] > est["gen_cost_after_waste"],
+              "人工 ¥%.0f vs GPU+废片 ¥%.2f（报价必须按人工口径）"
+              % (est["human_cost"], est["gen_cost_after_waste"]))
 
     print("\n%s" % ("全部通过" if not FAILED else "未通过：%s" % FAILED))
     return 1 if FAILED else 0

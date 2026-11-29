@@ -11,7 +11,7 @@
 
 | 状态 | 工具 | 说明 |
 |---|---|---|
-| ✅ 免费只读 | `plan_spec` / `validate_plan` / `estimate_cost` / `acceptance_criteria` / `production_capacity` / `capability_card` | 无账号、无 API Key、无计费、无 GPU 占用 |
+| ✅ 免费只读 | `plan_spec` / `validate_plan` / `compliance_precheck` / `estimate_cost` / `acceptance_criteria` / `production_capacity` / `capability_card` | 无账号、无 API Key、无计费、无 GPU 占用 |
 | ⚠️ 通道默认关 | `plan_shorts` | 本机 LLM 通道未启用 ⇒ 返回 `status=not_available` 并指引改用 plan_spec + validate_plan |
 | 🔒 订阅版 | `render_vertical` / `produce_vertical_short` | 当前调用返回 `status=not_enabled`（诚实返回，不静默失败） |
 
@@ -82,22 +82,43 @@
 输入同 3.2。**通道默认未启用** ⇒ 返回 `status=not_available`，并指引改用 3.2 + 3.3；
 启用后模型通道固定、失败**不静默降级**。
 
-### 3.3 acceptance_criteria
+### 3.5 acceptance_criteria
 
 返回 14 条判据（group / key / threshold / rule / credibility / source / note），覆盖：
 音轨电平、语音频段、peak、事件声填法、口型 v4 相关性（含硬伤基线 0.41 与横对照纪律）、
 竖版规格、帧数规则、GPU 秒口径、成片规格、合规标注。
+返回体另附 `artifacts[0].compliance_rules`（12 条内容合规规则，见 3.8）。
 
-### 3.4 production_capacity
+### 3.6 production_capacity
 
-生产窗口 **每日 00:00–10:00**（本机夜间批跑）；日上限 **6 条**
-（推导：10h=36000s ÷ (1084.89s × 废片 5) ≈ 6.6 ⇒ 保守取 6；服务内每次调用都会做推导自洽校验）。
-`queue.depth` 在只读版是占位值 0。
+生产窗口 **每日 00:00–10:00**（本机夜间批跑）；**策略上限 6 条/夜**
+（人工审片与交付节奏决定，不是算力瓶颈）；**GPU 物理上限按真源废片倍率实时推导**
+（示例倍率 1.25 ⇒ 36000s ÷ (1084.89s × 1.25) ≈ 26 条/夜），两个数**分开报、不得混为一个**。
+服务内每次调用都会做推导自洽校验。`queue.depth` 在只读版是占位值 0。
 
-### 3.5 capability_card
+### 3.7 capability_card
 
-能力清单、定价结构（只读免费；生产版报价按人工工时倒推，**具体金额不在公开面披露**）、结算方式（Stripe 订阅为主 + x402 按次增量）、
-读写边界、固定音色。
+能力清单、定价结构（只读免费；生产版报价按人工工时倒推，**具体金额不在公开面披露**）、
+结算方式（Stripe 订阅为主 + x402 按次增量）、读写边界、固定音色。
+
+### 3.8 compliance_precheck（内容合规预检：能不能发）
+
+输入：`script`（必填，台词正文）、`declarations?`（`ai_label` / `fictional_label` /
+`marketing_label` / `corner_overlay_sec` / `authorization`）、`channel?`、`category?`。
+
+输出：`qa.pass`、`qa.violations[]`（每条带 `rule_id` / `severity` / `why`（规则说明）/ `basis` /
+`credibility` / `fix`）、`qa.blockers`、`qa.warnings`、`qa.blocker_rule_ids`、
+`qa.checks_done`、`qa.rule_catalog`、`qa.credibility`（声明为"规则型检查，非法律意见"）。
+
+规则表 12 条（C-01~C-12）：
+- 声明类（缺项即视为未做）：AI 生成标签、虚构演绎标签、营销信息标签、片头 5 秒角标、形象与声音授权；
+- 文案扫描类：虚假人设（"帮扶/贫困/重病"式）、绝对化用语、医疗功效宣称、收益承诺、
+  榜单与背书暗示、无来源数据；
+- 结构类：台词自称真人亲述式第一人称体验（与数字人身份冲突）。
+
+**定位**：与 `validate_plan` 不重叠 —— validate_plan 管"技术上合不合格"，
+compliance_precheck 管"**能不能发**"。`status=ok` 才可进入发布流程。
+★ 规则型检查**不是法律意见**，返回体显式声明；依据来源带 `anchored / assumed` 可信度标签。
 
 ## 4. 验收阈值总表（判据是量化阈值）
 

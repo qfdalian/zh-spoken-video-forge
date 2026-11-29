@@ -10,7 +10,7 @@
 """
 import os
 
-from . import capacity, config, cost, criteria, planner
+from . import capacity, compliance, config, cost, criteria, planner
 
 AGENT_CARD_PATH = "/agent-card.json"
 SERVICE_NAME = "zh-spoken-video-forge"
@@ -25,6 +25,7 @@ def _card():
         "capabilities": [
             "estimate_cost", "plan_spec", "validate_plan", "plan_shorts",
             "acceptance_criteria", "production_capacity", "capability_card",
+            "compliance_precheck",
         ],
         "write_tools_status": "not_enabled（生产工具在订阅版开放；本版只做只读与估价）",
         "voice_fixed": "Chinese (Mandarin)_Mature_Woman（傲娇御姐，老板拍板）",
@@ -155,11 +156,47 @@ def validate_plan(lines, shots=None, duration_sec=10.0):
     )
 
 
+# ── 2d. compliance_precheck（内容合规预检：能不能发）────────────
+def compliance_precheck(script, declarations=None, channel=None, category=None):
+    """内容合规预检。与 validate_plan（技术验收）互补：这里管"能不能发"。
+
+    declarations 由调用方显式传入，缺项即视为未声明：
+      ai_label / fictional_label / marketing_label（三个标签）
+      corner_overlay_sec（片头角标秒数，≥5）
+      authorization（形象/声音授权，布尔或文字说明）
+    """
+    if not script:
+        return _envelope("failed", qa={"error": "script 不能为空"},
+                         next_actions=[{"tool": "plan_spec", "why": "先取规格再写台词"}])
+    qa = compliance.check(script, declarations, channel, category)
+    status = "ok" if qa.get("pass") else "partial"
+    next_actions = []
+    if not qa.get("pass"):
+        why = "；".join(
+            "%s（%s）：%s" % (v["rule_id"], v["severity"], v["fix"])
+            for v in qa.get("violations", [])[:5]
+        )
+        next_actions.append({
+            "tool": "compliance_precheck",
+            "why": "按规则改完再查：" + why,
+        })
+    next_actions.append({"tool": "validate_plan", "why": "技术侧也要过（密度/念得完/事件声）"})
+    next_actions.append({"tool": "acceptance_criteria", "why": "对齐全量验收阈值与合规项"})
+    return _envelope(
+        status,
+        artifacts=[{"kind": "compliance_precheck", "result": qa}],
+        qa=qa,
+        cost_block={"usd": 0.0, "budget_cap": None, "billable": False},
+        next_actions=next_actions,
+    )
+
+
 # ── 3. acceptance_criteria ─────────────────────────────────────
 def acceptance_criteria():
     return _envelope(
         "ok",
-        artifacts=[{"kind": "criteria", "items": criteria.criteria_snapshot()}],
+        artifacts=[{"kind": "criteria", "items": criteria.criteria_snapshot(),
+                    "compliance_rules": compliance.rules_snapshot()}],
         qa={"rule": "每条判据带阈值、来源与可信度标签"},
         next_actions=[{"tool": "plan_shorts", "why": "按判据反推台词与事件声强度"}],
     )
@@ -217,6 +254,7 @@ TOOLS = {
     "acceptance_criteria": acceptance_criteria,
     "production_capacity": production_capacity,
     "capability_card": capability_card,
+    "compliance_precheck": compliance_precheck,
     "render_vertical": render_vertical,
     "produce_vertical_short": produce_vertical_short,
 }

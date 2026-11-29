@@ -32,6 +32,8 @@ OUT_DIR = os.path.join(ROOT, "work", "metrics")
 NPM_PKG = "zh-spoken-video-forge"
 GH_OWNER = "qfdalian"
 GH_REPO = "zh-spoken-video-forge"
+GITEE_OWNER = "qfdalian"
+GITEE_REPO = "share"
 REGISTRY_NAME = "io.github.qfdalian/zh-spoken-video-forge"
 
 UA = "zh-spoken-video-forge-metrics/0.1 (+https://github.com/qfdalian/zh-spoken-video-forge)"
@@ -170,11 +172,28 @@ def directory_metrics():
     return out
 
 
+def gitee_metrics():
+    """Gitee 仓库观测（国内主渠道）。公开仓库无需 token 即可读元数据。"""
+    j = fetch("https://gitee.com/api/v5/repos/%s/%s" % (GITEE_OWNER, GITEE_REPO))
+    if not isinstance(j, dict) or "full_name" not in j:
+        return {"reachable": False}
+    return {
+        "reachable": True,
+        "repo": j.get("full_name"),
+        "public": j.get("public"),
+        "stars": j.get("stargazers_count"),
+        "forks": j.get("forks_count"),
+        "watchers": j.get("watchers_count"),
+        "updated_at": j.get("updated_at"),
+    }
+
+
 def collect():
     return {
         "ts": datetime.datetime.now().isoformat(timespec="seconds"),
         "npm": npm_metrics(),
         "github": github_metrics(),
+        "gitee": gitee_metrics(),
         "registry": registry_metrics(),
         "directories": directory_metrics(),
     }
@@ -224,9 +243,11 @@ def report():
         n = snap.get("npm", {})
         r = snap.get("registry", {})
         d = snap.get("directories", {})
-        print("%s | npm 周下载 %s | stars %s | clones %s | registry %s | 目录 %s" % (
+        ge = snap.get("gitee", {})
+        print("%s | npm 周下载 %s | gh stars %s | gh clones %s | gitee stars %s | gitee watchers %s | registry %s | 目录 %s" % (
             name, n.get("downloads_last_week"), g.get("stars"),
             (g.get("clones_per_day") or {}).get("total") if isinstance(g.get("clones_per_day"), dict) else None,
+            ge.get("stars"), ge.get("watchers"),
             r.get("listed"),
             {k: v.get("listed") for k, v in d.items()}))
     if len(h) >= 2:

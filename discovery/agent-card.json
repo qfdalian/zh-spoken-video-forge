@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "name": "zh-spoken-video-forge",
   "version": "0.1.0",
-  "description": "中文竖屏短视频工厂（只读免费版）：成本估算、台词分镜策划、量化验收判据、产能查询。MCP stdio + 未来 streamable-http。",
+  "description": "中文竖屏短视频工厂（只读免费版）：成本估算、台词分镜策划、量化验收判据、内容合规预检、产能查询。MCP stdio + 未来 streamable-http。",
   "mode": "read_only_free",
   "license": "proprietary-free-preview",
   "homepage": "https://example.invalid/zh-spoken-video-forge",
@@ -70,6 +70,29 @@
       "price": {"usd": 0.0, "billable": false, "status": "channel_disabled_by_default"}
     },
     {
+      "name": "compliance_precheck",
+      "description": "内容合规预检（能不能发）：12 条规则检查 AI 标签/角标/授权 + 虚假人设/绝对化用语/收益承诺等文案风险",
+      "inputSchema": {
+        "type": "object",
+        "required": ["script"],
+        "properties": {
+          "script": {"type": "string", "description": "台词正文（整段文本）",
+                     "examples": ["宿舍里囤的零食，先说结论——这包我吃了三周还没吃完"]},
+          "declarations": {"type": "object", "description": "发布侧已做的声明；缺项即视为未做",
+            "properties": {
+              "ai_label": {"type": "boolean", "description": "是否已挂「AI 生成」标签"},
+              "fictional_label": {"type": "boolean", "description": "是否已挂「虚构演绎」标签"},
+              "marketing_label": {"type": "boolean", "description": "是否已挂「营销信息」标签"},
+              "corner_overlay_sec": {"type": "number", "description": "片头角标秒数（≥5）"},
+              "authorization": {"type": ["boolean", "string"], "description": "形象与声音是否有本人或合法书面授权"}
+            }},
+          "channel": {"type": "string", "description": "发布平台"},
+          "category": {"type": "string", "description": "内容品类"}
+        }
+      },
+      "price": {"usd": 0.0, "billable": false}
+    },
+    {
       "name": "acceptance_criteria",
       "description": "全量量化验收判据（音轨/口型/视频规格/时长/合规），带阈值、来源与可信度",
       "inputSchema": {"type": "object", "properties": {}},
@@ -113,7 +136,10 @@
   },
   "pricing": {
     "read_tools": {"usd": 0.0},
-    "production_v1": {"model": "metered_per_video", "derivation": "报价按人工工时倒推；具体金额属内部口径，不在公开面披露"},
+    "production_v1": {
+      "model": "metered_per_video",
+      "derivation": "报价按人工工时倒推（人工是主要成本项 ⇒ 报价随人工工时变，不随 GPU 成本变）；具体金额属内部口径，不在公开面披露"
+    },
     "settlement": ["stripe_subscription", "x402_pay_per_call"]
   },
   "constraints": {

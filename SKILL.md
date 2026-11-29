@@ -1,6 +1,6 @@
 ---
 name: zh-spoken-video-forge
-description: 中文竖屏短视频（数字人口播 / 剧情短剧）的成本估算、生成规格、台词分镜自检与量化验收判据。当任务涉及"写一条中文短视频脚本""做竖版口播/剧情分镜""算一条视频的成本/报价""短视频音轨或口型达标标准""本机视频产能够不够"时使用。只读免费版，不产出成片。
+description: 中文竖屏短视频（数字人口播 / 剧情短剧）的成本估算、生成规格、台词分镜自检、量化验收判据与内容合规预检。当任务涉及"写一条中文短视频脚本""做竖版口播/剧情分镜""算一条视频的成本/报价""短视频音轨或口型达标标准""这条视频能不能发/合规吗""本机视频产能够不够"时使用。只读免费版，不产出成片。
 ---
 
 # 中文竖屏短视频工厂（只读免费版）
@@ -24,6 +24,8 @@ description: 中文竖屏短视频（数字人口播 / 剧情短剧）的成本�
 旁路工具：
 - `estimate_cost` —— 先确认这条的量级与报价下限（做之前算，做完再算也行）。
 - `acceptance_criteria` —— 对齐全量验收阈值。
+- `compliance_precheck` —— 内容合规预检（**能不能发**）：AI/虚构演绎/营销信息三标签、片头 5 秒角标、
+  形象与声音授权，加上虚假人设、绝对化用语、医疗功效、收益承诺等文案风险（12 条规则）。
 - `production_capacity` —— 排期：夜间窗口、日上限。
 - `plan_shorts` —— 本机 LLM 通道（**默认未启用**）；未启用时返回 `status=not_available`，
   明确指引改走 ①③，**不静默降级**。
@@ -36,7 +38,8 @@ description: 中文竖屏短视频（数字人口播 / 剧情短剧）的成本�
 | `validate_plan` | `lines[{text, window_start, window_end}]`、`shots[{index, soundscape, visual_prompt}]?` | `qa.density.rows[]`、`qa.density.violations[]`、`qa.event_sound.violations[]` |
 | `estimate_cost` | `route?`、`waste_multiplier?`、`human_hours_per_video?` | `artifacts[0].estimate{segments[], total_cost_per_video, breakeven_views, data_complete}` |
 | `plan_shorts` | `topic`、`duration_sec?` | 通道未启用 ⇒ `status=not_available` |
-| `acceptance_criteria` | — | `artifacts[0].items[]`（14 条，含 `threshold`/`rule`/`credibility`/`source`） |
+| `acceptance_criteria` | — | `artifacts[0].items[]`（14 条，含 `threshold`/`rule`/`credibility`/`source`）＋ `compliance_rules[]`（12 条） |
+| `compliance_precheck` | `script`（必填）、`declarations?`（`ai_label`/`fictional_label`/`marketing_label`/`corner_overlay_sec`/`authorization`）、`channel?`、`category?` | `qa.pass`、`qa.violations[]`（含 `rule_id`/`severity`/`basis`/`credibility`/`fix`）、`qa.blockers` |
 | `production_capacity` | — | `artifacts[0].snapshot{policy, in_production_window, queue}` |
 | `capability_card` | — | 能力与定价边界 |
 
@@ -49,7 +52,8 @@ description: 中文竖屏短视频（数字人口播 / 剧情短剧）的成本�
 3. **画面提示词必须带【口型纪律】**：只让角色说当前这句，其余时间只做眼神/眉毛，收尾不留大段静默。
 4. **竖版 768×1344 @ 24fps**；H3 帧数约束 `n % 17 == 5`，15s 档 = 362 帧 = 15.083333s。
 5. **音色固定**：傲娇御姐 `Chinese (Mandarin)_Mature_Woman`（不可静默替换）。
-6. **合规**：发布页三类标签（AI 生成 / 虚构演绎 / 营销信息）+ 片头 5 秒角标（角标在剪辑软件叠，不进生成画面）。
+6. **合规**：发布页三类标签（AI 生成 / 虚构演绎 / 营销信息）+ 片头 5 秒角标（角标在剪辑软件叠，不进生成画面）；
+   数字人**不得演虚构人设**（不得用贫困/重病式苦情叙事当带货话术），发布前用 `compliance_precheck` 过一遍。
 
 ## 边界
 

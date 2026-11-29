@@ -1,6 +1,6 @@
 # zh-spoken-video-forge · 中文竖屏短视频工厂（只读免费版 v0.1）
 
-> agent 友好说明：本服务只提供**只读工具**（估价 / 策划 / 判据 / 产能 / 能力卡），
+> agent 友好说明：本服务只提供**只读工具**（出题 / 判卷 / 合规预检 / 估价 / 判据 / 产能 / 能力卡），
 > 全部免费、无需账号、无需 API Key、无 GPU 占用。生产工具（render_vertical /
 > produce_vertical_short）在订阅版开放，当前调用返回 `status=not_enabled`。
 
@@ -9,14 +9,15 @@
 | 工具 | 作用 | 关键参数 |
 |---|---|---|
 | `plan_spec` | **推荐入口**：生成规格（提示词模板 + 硬约束 + 输出 schema），由调用方 agent 自己写台词分镜 | `topic`, `duration_sec?`, `tone?`, `style?` |
-| `validate_plan` | **裁判**：台词密度 / 念得完 / 声音事件强度自检 | `lines[]`, `shots[]?`, `duration_sec?` |
+| `validate_plan` | **裁判（技术侧）**：台词密度 / 念得完 / 声音事件强度自检 | `lines[]`, `shots[]?`, `duration_sec?` |
+| `compliance_precheck` | **裁判（合规侧）**：必挂声明（AI 生成 / 虚构演绎 / 营销信息 三标签、片头 5 秒角标、形象声音授权）+ 文案风险（编造人设 / 绝对化用语 / 医疗功效 / 收益承诺 / 无授权背书 / 无来源数字 / 冒充真人自述） | `script`, `declarations?`, `channel?`, `category?` |
 | `estimate_cost` | 分段成本 + 盈亏平衡播放量 | `route?`, `waste_multiplier?`, `human_hours_per_video?` |
 | `plan_shorts` | 本机 LLM 直出方案（**通道默认未启用** ⇒ 返回 `not_available`） | `topic`, `duration_sec?` |
-| `acceptance_criteria` | 全量量化验收判据（带阈值与来源） | — |
+| `acceptance_criteria` | 全量量化验收判据 + 合规规则表（带阈值与来源） | — |
 | `production_capacity` | 产能与生产窗口（每日 00:00–10:00） | — |
 | `capability_card` | 能力清单、定价结构、读写边界 | — |
 
-**推荐闭环**：`plan_spec` → 调用方 agent 自己写 → `validate_plan` →（`status=ok` 才算过）。
+**推荐闭环**：`plan_spec` → 调用方 agent 自己写 → `validate_plan`（技术侧）+ `compliance_precheck`（合规侧）→ 两个都 `status=ok` 才算过。
 服务**不代写**（省一份 LLM 成本、无凭据依赖），只负责「出题」与「判卷」。
 
 ## 统一返回体
@@ -43,7 +44,7 @@
 ## 定价
 
 - 只读工具：**免费**（$0.00）。
-- 生产版（订阅）：按**人工工时倒推**报价（人工是主要成本项 ⇒ 报价随人工工时变，不随 GPU 成本变）；**具体金额不在公开面披露**。
+- 生产版（订阅）：按**人工工时**倒推定价（该产线里算力开销占比低、人工是主要成本项；订阅版上线时公布价格）。
 - 结算：Stripe 订阅为主，x402 按次付费为增量。
 
 ## 接入
@@ -56,5 +57,6 @@
 
 1. 只读版**不产出成片**；生产工具返回 `not_enabled`，不会静默失败。
 2. 判据跑前定死，`status=partial` 表示自检未过，`next_actions` 给出修复方向。
-3. 产能窗口 = 每日 00:00–10:00；日上限 6 条（由实测 exec 推导）。
+3. 产能窗口 = 每日 00:00–10:00；日上限 6 条（策略上限），GPU 物理上限另算，两者分开报。
 4. 音色固定「傲娇御姐」（`Chinese (Mandarin)_Mature_Woman`），老板拍板，不可静默替换。
+5. `compliance_precheck` 是**规则型检查，不是法律意见**；声明缺项一律按「未声明」处理（宁可误报，不漏报）。

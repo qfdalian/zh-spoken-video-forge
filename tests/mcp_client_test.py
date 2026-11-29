@@ -16,7 +16,7 @@ from mcp.client.stdio import stdio_client  # noqa: E402
 
 EXPECTED = {"estimate_cost", "plan_spec", "validate_plan", "plan_shorts",
             "acceptance_criteria", "production_capacity", "capability_card",
-            "render_vertical", "produce_vertical_short"}
+            "compliance_precheck", "render_vertical", "produce_vertical_short"}
 
 
 async def main():
@@ -39,6 +39,12 @@ async def main():
             p2 = res2.structuredContent or {}
             print("production_capacity status:", p2.get("status"),
                   "| content0:", res2.content[0].text[:200].replace("\n", " "))
+            res3 = await session.call_tool("compliance_precheck", {
+                "script": [{"text": "我妈重病住院，家里实在贫困，帮扶一下吧。"}],
+                "declarations": {"ai_label": True}})
+            p3 = res3.structuredContent or {}
+            print("compliance_precheck status:", p3.get("status"),
+                  "| blockers:", (p3.get("qa") or {}).get("blocker_rule_ids"))
             return 0 if not missing else 1
 
 

@@ -3,7 +3,8 @@
 """agent_service · MCP 服务器（stdio / HTTP 双形态）。
 
 只读免费版 v0.1：
-  · 暴露 5 个只读工具（估价 / 策划 / 判据 / 产能 / 能力卡）
+  · 暴露 7 个只读工具（估价 / 出题 / 判卷 / 合规预检 / 判据 / 产能 / 能力卡）
+  · 1 个 LLM 直出工具默认关闭（plan_shorts ⇒ not_available）
   · 2 个生产工具在本版返回 not_enabled（诚实，不静默失败）
 
 跑法：
@@ -97,6 +98,29 @@ def plan_shorts(topic: str,
                 tone: str = "口语、像跟朋友吐槽，带钩子",
                 style: str = service.planner.DEFAULT_STYLE) -> dict:
     return service.plan_shorts(topic=topic, duration_sec=duration_sec, tone=tone, style=style)
+
+
+@mcp.tool(
+    name="compliance_precheck",
+    description=("★ **能不能发**：内容合规预检（与 validate_plan 互补 —— 后者管技术验收，"
+                 "这里管平台合规）。检查三类：① 必挂声明（AI 生成 / 虚构演绎 / 营销信息 三标签、"
+                 "片头 5 秒角标、形象声音授权）；② 文案风险（编造贫困/疾病人设、绝对化用语、"
+                 "医疗功效宣称、收益承诺、无授权背书、无来源效果数字、数字人冒充真人自述）。\n"
+                 "输入示例：{\"script\": [{\"text\": \"我妈生病住院，我实在没办法了，"
+                 "这款破壁机真的最好用\"}], "
+                 "\"declarations\": {\"ai_label\": true, \"fictional_label\": true, "
+                 "\"marketing_label\": true, \"corner_overlay_sec\": 5, "
+                 "\"authorization\": \"已获本人书面授权\"}, \"channel\": \"douyin\"}\n"
+                 "输出：{status（ok=无风险 / partial=有违规）, qa.violations[{rule_id, category, "
+                 "severity, excerpt, line, why, basis, fix}], qa.blockers, qa.warnings, "
+                 "qa.rule_catalog[], next_actions}\n"
+                 "边界：只读、免费、**规则型检查不是法律意见**；declarations 缺项一律按"
+                 "「未声明」处理（宁可误报，不漏报）。每条违规都带依据来源与可信度标签。"),
+)
+def compliance_precheck(script, declarations: dict = None,
+                        channel: str = None, category: str = None) -> dict:
+    return service.compliance_precheck(script=script, declarations=declarations,
+                                       channel=channel, category=category)
 
 
 @mcp.tool(

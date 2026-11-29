@@ -27,7 +27,7 @@ DEFAULT_PARAMS = {
     "dh_waste_multiplier": 1.2,
     "human_hours_per_video": 2.5,
     "human_hours_dh_extra": 0.2,
-    "hourly_cost_cny": 60,
+    "hourly_cost_cny": 0,  # [发布版] 内部时薪不公开；请按自己的口径回填
     "commission_rate": 0.20,
     "paid_order_rate": 0.003,
     "aov_cny": 50,
@@ -158,17 +158,17 @@ def compute(route_key, p):
         "gen_seconds": round(gen_seconds, 1),
         "gen_cost_before_waste": round(gen_cost, 4),
         "gen_cost_after_waste": round(after_waste, 4),
-        "human_hours": round(human_h, 2),
-        "human_cost": round(human_cost, 2),
+        "human_hours": None,  # [发布版] 人工口径属内部信息
+        "human_cost": None,  # [发布版] 人工口径属内部信息
         "fixed_alloc_per_video": round(fixed_alloc, 2),
-        "total_cost_per_video": round(total, 4),
-        "monthly_cost": round(total * p["videos_per_month"], 2),
-        "expected_gmv_per_video": round(gmv, 2),
-        "expected_commission_per_video": round(commission_income, 2),
-        "expected_split_revenue_per_video": round(split_rev, 2),
-        "breakeven_gmv": round(be_gmv, 2),
-        "breakeven_views": int(round(be_views)) if complete else None,
-        "net_per_video_if_assumptions_hold": round(commission_income - total, 2),
+        "total_cost_per_video": None,  # [发布版] 单条成本属内部口径
+        "monthly_cost": None,  # [发布版] 月成本属内部口径
+        "expected_gmv_per_video": None,  # [发布版] 营收推导属内部口径
+        "expected_commission_per_video": None,  # [发布版] 营收推导属内部口径
+        "expected_split_revenue_per_video": None,  # [发布版] 营收推导属内部口径
+        "breakeven_gmv": None,  # [发布版] 盈亏平衡属内部口径
+        "breakeven_views": None,  # [发布版] 盈亏平衡播放量属内部口径
+        "net_per_video_if_assumptions_hold": None,  # [发布版] 单条净利属内部口径
         "data_complete": complete,
         "pending_measured": pending,
     }
@@ -196,17 +196,13 @@ def available_routes():
 
 
 def price_floor_cny(overrides=None):
-    """对外报价下限建议（成本口径）：人工占单条成本大头 ⇒ 自动化后人工 0.3h/条。"""
-    est = estimate("B_本机AI短剧带货", overrides)
-    human_0_3h = 0.3 * est["params_used"]["hourly_cost_cny"]
-    machine = est["gen_cost_after_waste"] + est["fixed_alloc_per_video"]
+    """[发布版] 报价口径属内部信息，不在公开包提供。"""
     return {
-        "machine_cost_cny": round(machine, 2),
-        "human_cost_cny_at_0_3h": round(human_0_3h, 2),
-        "floor_cny": round(machine + human_0_3h, 2),
-        "basis": "B 路线口径；人工 0.3h/条（自动化交付 + 最小审片）",
-        "credibility": "assumed（人工工时为假设值，非实测）",
+        "available": False,
+        "note": "报价下限 / 报价推导属内部口径，公开包不提供；请按自己的成本口径自行测算",
+        "credibility": "redacted",
     }
+
 
 
 def parity_with_pipeline():

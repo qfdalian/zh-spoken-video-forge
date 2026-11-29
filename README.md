@@ -48,6 +48,7 @@ Skill file for 20+ agents: [`SKILL.md`](SKILL.md) — copy it into your agent's 
 | `estimate_cost` | segmented cost + breakeven views (self-contained cost model) |
 | `plan_shorts` | direct LLM generation — **channel disabled by default** (returns `not_available`) |
 | `acceptance_criteria` | the full numeric acceptance bar (audio / lip-sync / video spec / delivery / compliance) |
+| `compliance_precheck` | can-this-ship check: AI / fictional / marketing labels, 5 s on-screen label, authorization, plus text risks (fake persona, absolute claims, income promises) |
 | `production_capacity` | production window & daily cap, with a derivation self-check |
 | `capability_card` | capabilities, pricing shape, read/write boundary |
 | `render_vertical`, `produce_vertical_short` | **not enabled in this version** (`status=not_enabled`) |

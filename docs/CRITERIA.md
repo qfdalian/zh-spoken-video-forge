@@ -24,3 +24,27 @@ how a pipeline keeps producing sub-par footage.
 The service does not write the script — the calling agent does. The service keeps the **bar**
 (density band, event-sound strength, spec numbers), so the same numbers apply no matter which model
 or which agent is driving. That is what makes the output comparable across runs and buyers.
+
+## Content-compliance rules (the `compliance_precheck` table)
+
+The numeric bar above answers *"is this technically acceptable"*. The rules below answer
+*"can this be published"* — they are a separate table on purpose, because the two do not overlap.
+
+| Rule | Severity | What it checks | Typical fix |
+|---|---|---|---|
+| C-01 AI label | blocker | AI-generated content carries an explicit 「AI 生成」label | tick the label where viewers can see it |
+| C-02 fictional label | blocker | virtual / performed personas carry a 「虚构演绎」label | same |
+| C-03 marketing label | blocker | commercial content carries a 「营销信息」label | same |
+| C-04 on-screen label | blocker | a ≥ 5 s label overlay exists at the head of the video | add it in the editor, never in the generated frames |
+| C-05 authorization | blocker | the likeness and the voice are authorized in writing | get written authorization, or do not publish an AI-spokesperson product pitch |
+| C-06 fake persona | blocker | no invented hardship persona ("helping the poor", "illness", "poverty") used as a sales setup | rewrite the persona, keep it a fictional character |
+| C-07 absolute claims | warn | no 「第一 / 最佳 / 唯一 / 100%」-style superlatives | qualify the claim |
+| C-08 medical claims | blocker | no disease / treatment / efficacy claims | remove |
+| C-09 income promises | blocker | no 「月入过万」-style income promise | remove or restate as personal experience without a promise |
+| C-10 endorsement hints | warn | no implied ranking, award or endorsement | remove the implied endorsement |
+| C-11 unsourced data | warn | every number has a source | cite or delete the number |
+| C-12 first-person real-person claim | warn | the script does not present the virtual persona as a real eyewitness | rewrite as a fictional character speaking |
+
+**Boundary:** this is a rule-based check, **not legal advice**. Each rule carries a provenance tag
+(`anchored` = read from an official notice; `assumed` = common platform practice, not re-read from
+the original text). Missing declarations count as *not done* — the caller must pass them explicitly.
