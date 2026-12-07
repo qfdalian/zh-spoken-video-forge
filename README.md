@@ -90,6 +90,27 @@ py -3 tests/parity_test.py      # cost model self-consistency (口径对照)
 py -3 tests/mcp_client_test.py  # real MCP stdio session: list + call tools
 ```
 
+## Paid endpoint (x402) — the same bar, judged against *your* script
+
+The MCP package above stays free and read-only. There is one pay-per-call endpoint that runs the
+same numeric acceptance bar against a concrete script and returns pass/fail plus what to change.
+
+| | |
+|---|---|
+| Endpoint | `POST https://agent.avatime.cn/v1/orders` |
+| Price | $0.01 USDC per call, Circle USDC on Base mainnet |
+| Signup | none — no account, no API key; the 402 challenge carries the payment terms |
+| Payload | `{"sku":"judge_1","payload":{"lines":[{"text":"...","window_start":0,"window_end":2}]}}` |
+| Free first | `GET /v1/acceptance_criteria` (the full criteria table), `GET /v1/pricing` |
+| Machine-readable | `/openapi.json`, `/.well-known/x402` |
+
+Flow: call it without payment → get HTTP 402 + the x402 payment requirements → sign the EIP-3009
+authorization with the buyer's wallet → retry with the `PAYMENT-SIGNATURE` header. The service
+never holds keys; the buyer wallet does the paying.
+
+Listed on [x402scan](https://www.x402scan.com), [402 Index](https://402index.io),
+[x402dash](https://x402dash.com) and [Agent402](https://agent402.tools).
+
 ## License
 
 MIT — see [LICENSE](LICENSE).
