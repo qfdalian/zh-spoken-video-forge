@@ -111,11 +111,15 @@ same numeric acceptance bar against a concrete script and returns pass/fail plus
 | `POST /v1/orders` | $0.01 | verdict (pass/fail) + one line per violation + compliance summary |
 | `POST /v1/judge_plus` | $0.50 | the same verdict **plus executable edits**: how many characters to cut, how many seconds to extend, a rewrite template for weak sound events, rule id and fix for compliance hits |
 | `POST /v1/release_pack` | $2.00 | pre-publish pre-flight: every acceptance criterion item by item (pass / fail / needs-artifact **with the measurement method**), delivery spec sheet, compliance label checklist, all remaining fixes |
+| `POST /v1/judge_batch` | $0.50 | up to **50 scripts per call**: one verdict line each plus issue-type totals - the shape a content agent needs for a quality gate |
+| `POST /v1/release_pack_multi` | $10.00 | up to **5 videos per call**, each with the full pre-publish checklist, delivery spec and compliance labels |
 
 All three use the same thresholds as the free MCP package (`compat` density/timing, `compliance`
 rules, `criteria` table) — the free layer and the paid layer never disagree. Anything that needs
 the rendered file is reported as `needs_artifact` with how to measure it; nothing is claimed as
 checked before it was checked.
+
+Batch calls are priced per script with **no bulk discount** - one call, one settlement. The point of the batch endpoints is that a buyer can wire the gate into a pipeline: one request covers up to 50 scripts, so the buyer can actually check everything, and our settlement round-trips drop by the same factor.
 
 Flow: call it without payment → get HTTP 402 + the x402 payment requirements → sign the EIP-3009
 authorization with the buyer's wallet → retry with the `PAYMENT-SIGNATURE` header. The service
