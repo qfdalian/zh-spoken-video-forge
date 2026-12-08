@@ -104,6 +104,19 @@ same numeric acceptance bar against a concrete script and returns pass/fail plus
 | Free first | `GET /v1/acceptance_criteria` (the full criteria table), `GET /v1/pricing` |
 | Machine-readable | `/openapi.json`, `/.well-known/x402` |
 
+### Three tiers, one criteria set
+
+| Endpoint | Price | What you get |
+|---|---|---|
+| `POST /v1/orders` | $0.01 | verdict (pass/fail) + one line per violation + compliance summary |
+| `POST /v1/judge_plus` | $0.50 | the same verdict **plus executable edits**: how many characters to cut, how many seconds to extend, a rewrite template for weak sound events, rule id and fix for compliance hits |
+| `POST /v1/release_pack` | $2.00 | pre-publish pre-flight: every acceptance criterion item by item (pass / fail / needs-artifact **with the measurement method**), delivery spec sheet, compliance label checklist, all remaining fixes |
+
+All three use the same thresholds as the free MCP package (`compat` density/timing, `compliance`
+rules, `criteria` table) — the free layer and the paid layer never disagree. Anything that needs
+the rendered file is reported as `needs_artifact` with how to measure it; nothing is claimed as
+checked before it was checked.
+
 Flow: call it without payment → get HTTP 402 + the x402 payment requirements → sign the EIP-3009
 authorization with the buyer's wallet → retry with the `PAYMENT-SIGNATURE` header. The service
 never holds keys; the buyer wallet does the paying.
